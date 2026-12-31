@@ -1,23 +1,33 @@
 <img src="./src/icon.svg" width="100" /><br>
 # WeaponKit
-<i>Build shooter mechanics in minutes, not hours. Handles firing modes (single/auto/burst), four reload types (magazine/per-bullet/speed/passive), ammo pools, and fire rate cooldowns. Comprehensive triggers and expressions let you create everything from pistols to miniguns without event spaghetti.</i> <br>
-### Version 1.2.0.0
+<i>Add ammo, fire rate, fire modes and reloading to any weapon. Use Fire, then create your bullet in On fired. Has single shot, automatic, burst, charge and spin-up fire, shotgun spread, and five reload types: magazine, per bullet, speed reload, passive and overheat.</i> <br>
+### Version 1.3.0.0
 
-[<img src="https://placehold.co/200x50/4493f8/FFF?text=Download&font=montserrat" width="200"/>](https://github.com/SalmanShhh/C3Addon-WeaponKit/releases/download/salmanshh_weaponkit-1.2.0.0.c3addon/salmanshh_weaponkit-1.2.0.0.c3addon)
+[<img src="https://placehold.co/200x50/4493f8/FFF?text=Download&font=montserrat" width="200"/>](https://github.com/SalmanShhh/C3Addon-WeaponKit/releases/download/salmanshh_weaponkit-1.3.0.0.c3addon/salmanshh_weaponkit-1.3.0.0.c3addon)
 <br>
 <sub> [See all releases](https://github.com/SalmanShhh/C3Addon-WeaponKit/releases) </sub> <br>
 
-#### What's New in 1.2.0.0
+#### What's New in 1.3.0.0
 **Added:**
-Introduces 'Speed Reload' and 'Passive Reload' types to weapon reload logic, including reserve ammo management for speed reload and automatic ammo regeneration for passive reload. Updates configuration, actions, expressions, and localization to support new reload types and reserve ammo
+- Fire modes: Charge (hold to charge, fires when released) and Spin-up (fires faster and faster)
+- Reload type: Overheat (heat instead of ammo)
+- Bullets per shot and Spread, for shotguns and random spread
+- Reserve ammo property, so Speed reload needs no events to set up
+- Expressions: ChargeProgress, SpreadAngle and Heat
+- Example project with 12 layouts
 
 **Changed:**
-refines reload time calculations for per-bullet and passive reloads.
+- Existing projects keep working. Replaced actions, conditions and expressions are only hidden from the lists
+- Set ammo, Add ammo and Compare ammo replace 9 older actions and conditions
+- Clearer names and descriptions, such as On fired and On reload finished
+- New guide with 28 worked game use cases, scripting and save/load
 
 **Fixed:**
-+ fixed compare reload type and Fire Mode fixed
-+ On Reload Start triggers for Passive Reload
-+ Set isInvertible to true for fire mode and reload type conditions in aces.js, allowing these conditions to be negated. Also, trigger OnEmpty and auto-reload when attempting to fire with no ammo in instance.js.
+- Set auto reload: Enabled turned auto reload off
+- Compare current ammo caused an error and was never true
+- Starting ammo 0 and Reload time 0 were ignored
+- ReloadProgress started almost full for Per bullet
+- Ammo added during a Per bullet reload could go above Max ammo
 
 <sub>[View full changelog](#changelog)</sub>
 
@@ -49,97 +59,148 @@ npm run dev
 ```
 
 ## Examples Files
+| Description | Download |
+| --- | --- |
+| WeaponKit Examples | [<img src="https://placehold.co/120x30/4493f8/FFF?text=Download&font=montserrat" width="120"/>](https://github.com/SalmanShhh/C3Addon-WeaponKit/raw/refs/heads/main/examples/WeaponKit%20Examples.c3p) |
 
 ---
 ## Properties
 | Property Name | Description | Type |
 | --- | --- | --- |
-| Max Ammo | Maximum ammunition capacity (set to -1 for infinite ammo) | integer |
-| Starting Ammo | Ammunition when the weapon is created | integer |
-| Fire Rate | Time between shots in seconds | float |
-| Fire Mode | Single Shot: Fires one bullet per Fire action call (semi-automatic, pistol/rifle). Automatic: Fires continuously each fire rate interval per Fire action (machine gun, SMG). Burst Fire: Fires multiple shots in quick succession per Fire action (burst rifles, consumes 1 ammo per burst). | combo |
-| Burst Count | Number of shots in burst fire mode | integer |
-| Burst Delay | Time between shots in a burst (seconds) | float |
-| Reload Time | Time in seconds. Magazine/Speed: Full reload duration. Per-Bullet: Total time to reload all bullets (divided by max ammo per bullet). Passive: Seconds to regenerate one bullet. | float |
-| Reload Type | How the weapon reloads. Magazine: Manual reload, restores max ammo after reload time. Per-Bullet: Manual reload, adds bullets one-by-one (total reload time ÷ max ammo per bullet). Speed Reload: Manual reload, discards remaining ammo and consumes from reserve pool. Passive Reload: Automatic regeneration (reload time = seconds per bullet). | combo |
-| Auto Reload | Automatically reload when empty and firing | check |
+| Max ammo | The most ammo the weapon can hold. Use -1 for infinite ammo. | integer |
+| Starting ammo | The ammo in the weapon when it is created. Usually the same as Max ammo. | integer |
+| Fire rate | The time between shots, in seconds. Lower is faster. | float |
+| Fire mode | Single shot: use Fire in 'On clicked', for one shot per click. Automatic: use Fire in 'button is down', to keep firing while it is held. Burst: each Fire shoots several times, and the whole burst uses 1 ammo. Charge and Spin-up: use Fire in 'button is down'. Charge fires when the button is released, Spin-up fires faster and faster. | combo |
+| Burst count | How many shots a burst fires. Only used by the Burst fire mode. | integer |
+| Burst delay | The time between the shots of a burst, in seconds. Only used by the Burst fire mode. | float |
+| Reload time | How long a reload takes, in seconds. Per bullet: the time to fill an empty weapon. Passive: the time to refill each bullet. Overheat: the time to cool down completely. | float |
+| Reload type | Magazine: fill the weapon at the end of the reload. Per bullet: load bullets one at a time. Speed reload: throw away the ammo that is left and take a full load from Reserve ammo. Passive: ammo comes back by itself. Overheat: Max ammo is the number of shots until it is too hot, and it cools down while it is not firing. | combo |
+| Auto reload | Reload by itself when Fire is used while the weapon is empty. | check |
+| Reserve ammo | The spare ammo at the start. Only used by Speed reload. Use -1 for infinite. | integer |
+| Charge time | Charge: the time to a full charge, in seconds. Spin-up: the time to reach full speed. Only used by these fire modes. | float |
+| Bullets per shot | How many times On fired triggers for each shot. Use more than 1 for a shotgun. The shot still uses 1 ammo. | integer |
+| Spread | How wide the shot is, in degrees. Add the SpreadAngle expression to the angle of the bullet in On fired. With 1 bullet per shot, the angle is random. | float |
 
 
 ---
 ## Actions
 | Action | Description | Params
 | --- | --- | --- |
-| Add ammo | Add ammunition to current count (capped at max) | Amount             *(number)* <br> |
-| Set current ammo | Set the current ammunition count | Ammo             *(number)* <br> |
-| Set max ammo | Set the maximum ammunition capacity | Max Ammo             *(number)* <br> |
-| Subtract ammo | Subtract ammunition from current count | Amount             *(number)* <br> |
-| Fire | Fire the weapon (respects fire mode, ammo, and cooldown) |  |
-| Reset fire cooldown | Instantly reset the fire cooldown, allowing immediate firing |  |
-| Set burst count | Set the number of shots in burst fire mode | Burst Count             *(number)* <br> |
-| Set fire mode | Set the weapon's fire mode | Fire Mode             *(combo)* <br> |
-| Set fire rate | Set the time between shots in seconds | Fire Rate             *(number)* <br> |
-| Add reserve ammo | Add ammunition to the reserve pool for Speed Reload | Amount             *(number)* <br> |
-| Cancel reload | Cancel the current reload |  |
-| Instant reload | Instantly reload the weapon to max ammo |  |
-| Reload bullets | Instantly reload a number of bullets (for Per-Bullet reload type) | Count             *(number)* <br> |
-| Start reload | Start reloading the weapon |  |
-| Set auto reload | Enable or disable auto reload when empty | Enabled             *(combo)* <br> |
-| Set reload time | Set the reload duration in seconds | Reload Time             *(number)* <br> |
-| Set reload type | Set how the weapon reloads. Magazine: Manual reload restores max ammo. Per-Bullet: Manual reload adds bullets sequentially. Speed Reload: Manual reload discards remaining ammo and draws from reserves. Passive Reload: Automatic regeneration. | Reload Type             *(combo)* <br> |
-| Set reserve ammo | Set the reserve ammunition count for Speed Reload (-1 = infinite) | Amount             *(number)* <br> |
+| Add ammo | Add ammo to the weapon or to the spare ammo. Use a negative amount to take ammo away. | Ammo             *(combo)* <br>Amount             *(number)* <br> |
+| Set ammo | Set the ammo in the weapon, the most it can hold, or the spare ammo. | Ammo             *(combo)* <br>Amount             *(number)* <br> |
+| Fire | Fire the weapon, if it is ready. Use it in 'is down' to keep firing while a button is held, or in 'On clicked' to fire once per click. |  |
+| Reset fire cooldown | Let the weapon fire again right away, without waiting for the fire rate. |  |
+| Set burst count | Set how many shots a burst fires. | Shots             *(number)* <br> |
+| Set charge time | Set how long Charge takes to fill, or how long Spin-up takes to reach full speed. | Seconds             *(number)* <br> |
+| Set fire mode | Set how the weapon fires: Single shot, Automatic, Burst, Charge or Spin-up. | Fire mode             *(combo)* <br> |
+| Set fire rate | Set the time between shots, in seconds. Lower is faster. | Seconds             *(number)* <br> |
+| Set bullets per shot | Set how many bullets a shot fires and how wide they spread. On fired triggers for each bullet. | Bullets             *(number)* <br>Spread             *(number)* <br> |
+| Cancel reload | Stop reloading. Bullets that are already loaded stay in the weapon. |  |
+| Reload instantly | Fill the weapon right away, without the reload time. |  |
+| Reload | Start reloading, unless the weapon is full or already reloading. An Overheat weapon cools down. |  |
+| Set auto reload | Set whether the weapon reloads by itself when it is fired while empty. | Auto reload             *(combo)* <br> |
+| Set reload time | Set how long a reload takes, in seconds. For Passive it is the time for each bullet, for Overheat the time to cool down. | Seconds             *(number)* <br> |
+| Set reload type | Set how the weapon gets its ammo back. | Reload type             *(combo)* <br> |
 
 
 ---
 ## Conditions
 | Condition | Description | Params
 | --- | --- | --- |
-| Compare current ammo | Compare the current ammo count | Comparison *(cmp)* <br>Value *(number)* <br> |
-| Has ammo | True if the weapon has at least 1 ammo |  |
-| Is ammo full | True if current ammo equals max ammo |  |
-| On add ammo | Triggered when ammo is added to the weapon |  |
-| On empty | Triggered when trying to fire with no ammo |  |
-| Can fire | True if the weapon can fire (has ammo, not reloading, cooldown elapsed) |  |
-| Compare fire mode | Check if the weapon is in a specific fire mode | Fire Mode *(combo)* <br> |
-| On fire | Triggered when the weapon fires a shot |  |
-| Compare reload type | Compare the current reload type | Reload Type *(combo)* <br> |
-| Is reloading | True if the weapon is currently reloading |  |
-| On partial reload | Triggered when one bullet is loaded (Per-Bullet and Passive Reload types) |  |
-| On partial reload start | Triggered when per-bullet reload begins loading a bullet |  |
-| On reload complete | Triggered when reload finishes |  |
-| On reload start | Triggered when reload begins (Manual reload types and Passive Reload) |  |
+| Compare ammo | Compare the ammo in the weapon, the most it can hold, or the spare ammo. Infinite ammo counts as more than any number. | Ammo *(combo)* <br>Comparison *(cmp)* <br>Value *(number)* <br> |
+| Is ammo full | True when the weapon has all the ammo it can hold. |  |
+| On ammo added | Triggered when 'Add ammo' puts ammo in the weapon. |  |
+| On out of ammo | Triggered when 'Fire' is used but the weapon is empty. Good for a dry click sound. |  |
+| Can fire | True when the weapon is ready: it has ammo, is not reloading and the fire rate time has passed. |  |
+| Is fire mode | True while the weapon uses the chosen fire mode. | Fire mode *(combo)* <br> |
+| On fired | Triggered for every bullet, including each shot of a burst and each bullet of a shotgun. Create your bullet here. |  |
+| Is reload type | True while the weapon uses the chosen reload type. | Reload type *(combo)* <br> |
+| Is reloading | True while the weapon is reloading, or is too hot to fire. Passive does not count, because it can still fire. |  |
+| On bullet loaded | Triggered for each bullet that Per bullet or Passive reload puts in the weapon. |  |
+| On reload finished | Triggered when a reload is done, or when an Overheat weapon has cooled down. |  |
+| On reload started | Triggered when a reload starts, when Passive starts refilling, or when Overheat gets too hot. |  |
 
 
 ---
 ## Expressions
 | Expression | Description | Return Type | Params
 | --- | --- | --- | --- |
-| AmmoPercent | Get ammo as a percentage (0-1) | number |  | 
-| CurrentAmmo | Get the current ammunition count | number |  | 
-| MaxAmmo | Get the maximum ammunition capacity | number |  | 
-| AutomaticFireModeID | Returns the ID for Automatic fire mode (1) | number |  | 
-| BurstCount | Get the number of shots in burst fire mode | number |  | 
-| BurstFireModeID | Returns the ID for Burst Fire mode (2) | number |  | 
-| FireCooldown | Get the current fire cooldown remaining (in seconds) | number |  | 
-| FireCooldownProgress | Get fire cooldown progress as a percentage (0-1, where 100 means ready to fire) | number |  | 
-| FireMode | Get the current fire mode ("single", "automatic", or "burst") | string |  | 
-| FireModeID | Get the current fire mode as a number (0=single, 1=automatic, 2=burst) | number |  | 
-| FireRate | Get the fire rate (time between shots in seconds) | number |  | 
-| SingleFireModeID | Returns the ID for Single Shot fire mode (0) | number |  | 
-| PerBulletReloadTime | Get the reload time per bullet based on reload type. For Per-Bullet reload: ReloadTime / MaxAmmo. For Passive reload: ReloadTime (seconds per bullet). Otherwise: full ReloadTime | number |  | 
-| Reloading | Returns 1 if reloading, 0 if not | number |  | 
-| ReloadProgress | Get reload progress as percentage (0-1, where 1 means reload complete) | number |  | 
-| ReloadTime | Get the reload duration in seconds | number |  | 
-| ReloadType | Get the current reload type (magazine, per_bullet, speed_reload, or passive_reload) | string |  | 
-| ReloadTypeID | Get the current reload type as a number (0=magazine, 1=per_bullet, 2=speed_reload, 3=passive_reload) | number |  | 
-| ReloadTypeIDMagazine | Returns the ID for Magazine reload type (0) | number |  | 
-| ReloadTypeIDPassive | Returns the ID for Passive Reload type (3) | number |  | 
-| ReloadTypeIDPerBullet | Returns the ID for Per-Bullet reload type (1) | number |  | 
-| ReloadTypeIDSpeed | Returns the ID for Speed Reload type (2) | number |  | 
-| ReserveAmmo | Get the current reserve ammo count (-1 = infinite reserves) | number |  | 
+| AmmoPercent | How full the weapon is, from 0 (empty) to 1 (full). Multiply it by a bar's full width. | number |  | 
+| CurrentAmmo | The ammo in the weapon. | number |  | 
+| MaxAmmo | The most ammo the weapon can hold. -1 means infinite. | number |  | 
+| BurstCount | The number of shots in a burst. | number |  | 
+| ChargeProgress | How far Charge or Spin-up is, from 0 to 1. Use it in On fired to make a charged shot stronger. | number |  | 
+| FireCooldown | Seconds left until the weapon can fire again. | number |  | 
+| FireCooldownProgress | How ready the next shot is, from 0 (just fired) to 1 (ready). | number |  | 
+| FireMode | The fire mode: "single", "automatic", "burst", "charge" or "spin_up". | string |  | 
+| FireRate | The time between shots, in seconds. | number |  | 
+| SpreadAngle | In On fired: add this to the angle of the bullet. It is different for each bullet of the shot. | number |  | 
+| Heat | How hot an Overheat weapon is, from 0 (cold) to 1 (too hot). 0 for the other reload types. | number |  | 
+| ReloadProgress | How far the reload is, from 0 to 1. It is 0 while not reloading. Multiply it by a bar's full width. | number |  | 
+| ReloadTime | How long a reload takes, in seconds. | number |  | 
+| ReloadType | The reload type: "magazine", "per_bullet", "speed_reload", "passive_reload" or "overheat". | string |  | 
+| ReserveAmmo | The spare ammo that Speed reload uses. -1 means infinite. | number |  | 
 
 
 ---
+## Deprecated
+These still work in projects that already use them. New events should use the replacement.
+
+<details>
+<summary>Show 21 deprecated actions, conditions and expressions</summary>
+
+| Old name | Replacement |
+| --- | --- |
+| Add ammo | Use the newer 'Add ammo' and choose Current ammo. |
+| Add reserve ammo | Use 'Add ammo' and choose Reserve ammo. |
+| Reload bullets | Use 'Add ammo' and choose Current ammo. |
+| Set current ammo | Use 'Set ammo' and choose Current ammo. |
+| Set max ammo | Use 'Set ammo' and choose Max ammo. |
+| Set reserve ammo | Use 'Set ammo' and choose Reserve ammo. |
+| Subtract ammo | Use 'Add ammo' with a negative amount. |
+| Compare current ammo | Use 'Compare ammo' and choose Current ammo. |
+| Has ammo | Use 'Compare ammo' and check that Current ammo is greater than 0. |
+| On partial reload start | Use 'On bullet loaded', which triggers at the same moment. |
+| AutomaticFireModeID | Use the FireMode expression or the 'Is fire mode' condition. |
+| BurstFireModeID | Use the FireMode expression or the 'Is fire mode' condition. |
+| FireModeID | Use the FireMode expression or the 'Is fire mode' condition. |
+| PerBulletReloadTime | Use ReloadTime. For Per bullet, divide it by MaxAmmo. |
+| Reloading | Use the 'Is reloading' condition, or ReloadProgress. |
+| ReloadTypeID | Use the ReloadType expression or the 'Is reload type' condition. |
+| ReloadTypeIDMagazine | Use the ReloadType expression or the 'Is reload type' condition. |
+| ReloadTypeIDPassive | Use the ReloadType expression or the 'Is reload type' condition. |
+| ReloadTypeIDPerBullet | Use the ReloadType expression or the 'Is reload type' condition. |
+| ReloadTypeIDSpeed | Use the ReloadType expression or the 'Is reload type' condition. |
+| SingleFireModeID | Use the FireMode expression or the 'Is fire mode' condition. |
+
+</details>
+
+---
 ## Changelog
+
+### Version 1.3.0.0
+
+**Added:**
+- Fire modes: Charge (hold to charge, fires when released) and Spin-up (fires faster and faster)
+- Reload type: Overheat (heat instead of ammo)
+- Bullets per shot and Spread, for shotguns and random spread
+- Reserve ammo property, so Speed reload needs no events to set up
+- Expressions: ChargeProgress, SpreadAngle and Heat
+- Example project with 12 layouts
+
+**Changed:**
+- Existing projects keep working. Replaced actions, conditions and expressions are only hidden from the lists
+- Set ammo, Add ammo and Compare ammo replace 9 older actions and conditions
+- Clearer names and descriptions, such as On fired and On reload finished
+- New guide with 28 worked game use cases, scripting and save/load
+
+**Fixed:**
+- Set auto reload: Enabled turned auto reload off
+- Compare current ammo caused an error and was never true
+- Starting ammo 0 and Reload time 0 were ignored
+- ReloadProgress started almost full for Per bullet
+- Ammo added during a Per bullet reload could go above Max ammo
+---
 
 ### Version 1.2.0.0
 

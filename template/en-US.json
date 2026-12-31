@@ -5,67 +5,126 @@
     "behaviors": {
       "salmanshh_weaponkit": {
         "name": "WeaponKit",
-        "description": "Build shooter mechanics in minutes, not hours. Handles firing modes (single/auto/burst), four reload types (magazine/per-bullet/speed/passive), ammo pools, and fire rate cooldowns. Comprehensive triggers and expressions let you create everything from pistols to miniguns without event spaghetti.",
+        "description": "Add ammo, fire rate, fire modes and reloading to any weapon. Use Fire, then create your bullet in On fired. Has single shot, automatic, burst, charge and spin-up fire, shotgun spread, and five reload types: magazine, per bullet, speed reload, passive and overheat.",
         "help-url": "https://www.construct.net",
         "aceCategories": {
           "Ammo": "Ammo",
+          "Deprecated": "Deprecated",
           "Firing": "Firing",
           "Reload": "Reload"
         },
         "properties": {
           "max_ammo": {
-            "name": "Max Ammo",
-            "desc": "Maximum ammunition capacity (set to -1 for infinite ammo)"
+            "name": "Max ammo",
+            "desc": "The most ammo the weapon can hold. Use -1 for infinite ammo."
           },
           "starting_ammo": {
-            "name": "Starting Ammo",
-            "desc": "Ammunition when the weapon is created"
+            "name": "Starting ammo",
+            "desc": "The ammo in the weapon when it is created. Usually the same as Max ammo."
           },
           "fire_rate": {
-            "name": "Fire Rate",
-            "desc": "Time between shots in seconds"
+            "name": "Fire rate",
+            "desc": "The time between shots, in seconds. Lower is faster."
           },
           "fire_mode": {
-            "name": "Fire Mode",
-            "desc": "Single Shot: Fires one bullet per Fire action call (semi-automatic, pistol/rifle). Automatic: Fires continuously each fire rate interval per Fire action (machine gun, SMG). Burst Fire: Fires multiple shots in quick succession per Fire action (burst rifles, consumes 1 ammo per burst).",
+            "name": "Fire mode",
+            "desc": "Single shot: use Fire in 'On clicked', for one shot per click. Automatic: use Fire in 'button is down', to keep firing while it is held. Burst: each Fire shoots several times, and the whole burst uses 1 ammo. Charge and Spin-up: use Fire in 'button is down'. Charge fires when the button is released, Spin-up fires faster and faster.",
             "items": {
-              "single": "Single Shot",
+              "single": "Single shot",
               "automatic": "Automatic",
-              "burst": "Burst Fire"
+              "burst": "Burst",
+              "charge": "Charge",
+              "spin_up": "Spin-up"
             }
           },
           "burst_count": {
-            "name": "Burst Count",
-            "desc": "Number of shots in burst fire mode"
+            "name": "Burst count",
+            "desc": "How many shots a burst fires. Only used by the Burst fire mode."
           },
           "burst_delay": {
-            "name": "Burst Delay",
-            "desc": "Time between shots in a burst (seconds)"
+            "name": "Burst delay",
+            "desc": "The time between the shots of a burst, in seconds. Only used by the Burst fire mode."
           },
           "reload_time": {
-            "name": "Reload Time",
-            "desc": "Time in seconds. Magazine/Speed: Full reload duration. Per-Bullet: Total time to reload all bullets (divided by max ammo per bullet). Passive: Seconds to regenerate one bullet."
+            "name": "Reload time",
+            "desc": "How long a reload takes, in seconds. Per bullet: the time to fill an empty weapon. Passive: the time to refill each bullet. Overheat: the time to cool down completely."
           },
           "reload_type": {
-            "name": "Reload Type",
-            "desc": "How the weapon reloads. Magazine: Manual reload, restores max ammo after reload time. Per-Bullet: Manual reload, adds bullets one-by-one (total reload time ÷ max ammo per bullet). Speed Reload: Manual reload, discards remaining ammo and consumes from reserve pool. Passive Reload: Automatic regeneration (reload time = seconds per bullet).",
+            "name": "Reload type",
+            "desc": "Magazine: fill the weapon at the end of the reload. Per bullet: load bullets one at a time. Speed reload: throw away the ammo that is left and take a full load from Reserve ammo. Passive: ammo comes back by itself. Overheat: Max ammo is the number of shots until it is too hot, and it cools down while it is not firing.",
             "items": {
-              "magazine": "Magazine Reload",
-              "per_bullet": "Per-Bullet Reload",
-              "speed_reload": "Speed Reload",
-              "passive_reload": "Passive Reload"
+              "magazine": "Magazine",
+              "per_bullet": "Per bullet",
+              "speed_reload": "Speed reload (uses reserve ammo)",
+              "passive_reload": "Passive (refills over time)",
+              "overheat": "Overheat (heat instead of ammo)"
             }
           },
           "auto_reload": {
-            "name": "Auto Reload",
-            "desc": "Automatically reload when empty and firing"
+            "name": "Auto reload",
+            "desc": "Reload by itself when Fire is used while the weapon is empty."
+          },
+          "reserve_ammo": {
+            "name": "Reserve ammo",
+            "desc": "The spare ammo at the start. Only used by Speed reload. Use -1 for infinite."
+          },
+          "charge_time": {
+            "name": "Charge time",
+            "desc": "Charge: the time to a full charge, in seconds. Spin-up: the time to reach full speed. Only used by these fire modes."
+          },
+          "bullets_per_shot": {
+            "name": "Bullets per shot",
+            "desc": "How many times On fired triggers for each shot. Use more than 1 for a shotgun. The shot still uses 1 ammo."
+          },
+          "spread": {
+            "name": "Spread",
+            "desc": "How wide the shot is, in degrees. Add the SpreadAngle expression to the angle of the bullet in On fired. With 1 bullet per shot, the angle is random."
           }
         },
         "actions": {
+          "AddToAmmo": {
+            "list-name": "Add ammo",
+            "display-text": "{my}: Add {1} to {0}",
+            "description": "Add ammo to the weapon or to the spare ammo. Use a negative amount to take ammo away.",
+            "params": {
+              "which": {
+                "name": "Ammo",
+                "desc": "Which ammo to add to.",
+                "items": {
+                  "current": "Current ammo",
+                  "reserve": "Reserve ammo"
+                }
+              },
+              "amount": {
+                "name": "Amount",
+                "desc": "How much to add. A negative amount takes ammo away."
+              }
+            }
+          },
+          "SetAmmo": {
+            "list-name": "Set ammo",
+            "display-text": "{my}: Set {0} to {1}",
+            "description": "Set the ammo in the weapon, the most it can hold, or the spare ammo.",
+            "params": {
+              "which": {
+                "name": "Ammo",
+                "desc": "Which ammo to set.",
+                "items": {
+                  "current": "Current ammo",
+                  "max": "Max ammo",
+                  "reserve": "Reserve ammo"
+                }
+              },
+              "amount": {
+                "name": "Amount",
+                "desc": "The new amount. Use -1 for infinite Max ammo or Reserve ammo."
+              }
+            }
+          },
           "AddAmmo": {
             "list-name": "Add ammo",
             "display-text": "{my}: Add {0} ammo",
-            "description": "Add ammunition to current count (capped at max)",
+            "description": "Deprecated. Use the newer 'Add ammo' and choose Current ammo.",
             "params": {
               "amount": {
                 "name": "Amount",
@@ -73,10 +132,32 @@
               }
             }
           },
+          "AddReserveAmmo": {
+            "list-name": "Add reserve ammo",
+            "display-text": "{my}: Add {0} to reserve ammo",
+            "description": "Deprecated. Use 'Add ammo' and choose Reserve ammo.",
+            "params": {
+              "amount": {
+                "name": "Amount",
+                "desc": "Amount to add"
+              }
+            }
+          },
+          "PartialReload": {
+            "list-name": "Reload bullets",
+            "display-text": "{my}: Reload {0} bullet(s)",
+            "description": "Deprecated. Use 'Add ammo' and choose Current ammo.",
+            "params": {
+              "count": {
+                "name": "Count",
+                "desc": "Number of bullets to reload"
+              }
+            }
+          },
           "SetCurrentAmmo": {
             "list-name": "Set current ammo",
             "display-text": "{my}: Set current ammo to {0}",
-            "description": "Set the current ammunition count",
+            "description": "Deprecated. Use 'Set ammo' and choose Current ammo.",
             "params": {
               "ammo": {
                 "name": "Ammo",
@@ -87,7 +168,7 @@
           "SetMaxAmmo": {
             "list-name": "Set max ammo",
             "display-text": "{my}: Set max ammo to {0}",
-            "description": "Set the maximum ammunition capacity",
+            "description": "Deprecated. Use 'Set ammo' and choose Max ammo.",
             "params": {
               "maxAmmo": {
                 "name": "Max Ammo",
@@ -95,10 +176,21 @@
               }
             }
           },
+          "SetReserveAmmo": {
+            "list-name": "Set reserve ammo",
+            "display-text": "{my}: Set reserve ammo to {0}",
+            "description": "Deprecated. Use 'Set ammo' and choose Reserve ammo.",
+            "params": {
+              "amount": {
+                "name": "Amount",
+                "desc": "Reserve ammo amount (-1 for infinite)"
+              }
+            }
+          },
           "SubtractAmmo": {
             "list-name": "Subtract ammo",
             "display-text": "{my}: Subtract {0} ammo",
-            "description": "Subtract ammunition from current count",
+            "description": "Deprecated. Use 'Add ammo' with a negative amount.",
             "params": {
               "amount": {
                 "name": "Amount",
@@ -108,39 +200,52 @@
           },
           "Fire": {
             "list-name": "Fire",
-            "display-text": "{my}: Fire weapon",
-            "description": "Fire the weapon (respects fire mode, ammo, and cooldown)",
+            "display-text": "{my}: Fire",
+            "description": "Fire the weapon, if it is ready. Use it in 'is down' to keep firing while a button is held, or in 'On clicked' to fire once per click.",
             "params": {}
           },
           "ResetFireCooldown": {
             "list-name": "Reset fire cooldown",
             "display-text": "{my}: Reset fire cooldown",
-            "description": "Instantly reset the fire cooldown, allowing immediate firing",
+            "description": "Let the weapon fire again right away, without waiting for the fire rate.",
             "params": {}
           },
           "SetBurstCount": {
             "list-name": "Set burst count",
             "display-text": "{my}: Set burst count to {0}",
-            "description": "Set the number of shots in burst fire mode",
+            "description": "Set how many shots a burst fires.",
             "params": {
               "count": {
-                "name": "Burst Count",
-                "desc": "Number of shots per burst"
+                "name": "Shots",
+                "desc": "How many shots a burst fires."
+              }
+            }
+          },
+          "SetChargeTime": {
+            "list-name": "Set charge time",
+            "display-text": "{my}: Set charge time to {0} seconds",
+            "description": "Set how long Charge takes to fill, or how long Spin-up takes to reach full speed.",
+            "params": {
+              "time": {
+                "name": "Seconds",
+                "desc": "The time to a full charge or full speed, in seconds."
               }
             }
           },
           "SetFireMode": {
             "list-name": "Set fire mode",
             "display-text": "{my}: Set fire mode to {0}",
-            "description": "Set the weapon's fire mode",
+            "description": "Set how the weapon fires: Single shot, Automatic, Burst, Charge or Spin-up.",
             "params": {
               "mode": {
-                "name": "Fire Mode",
-                "desc": "The fire mode to set",
+                "name": "Fire mode",
+                "desc": "The new fire mode.",
                 "items": {
-                  "single": "Single Shot",
+                  "single": "Single shot",
                   "automatic": "Automatic",
-                  "burst": "Burst Fire"
+                  "burst": "Burst",
+                  "charge": "Charge",
+                  "spin_up": "Spin-up"
                 }
               }
             }
@@ -148,62 +253,55 @@
           "SetFireRate": {
             "list-name": "Set fire rate",
             "display-text": "{my}: Set fire rate to {0} seconds",
-            "description": "Set the time between shots in seconds",
+            "description": "Set the time between shots, in seconds. Lower is faster.",
             "params": {
               "rate": {
-                "name": "Fire Rate",
-                "desc": "Time between shots in seconds"
+                "name": "Seconds",
+                "desc": "The time between shots, in seconds."
               }
             }
           },
-          "AddReserveAmmo": {
-            "list-name": "Add reserve ammo",
-            "display-text": "{my}: Add {0} to reserve ammo",
-            "description": "Add ammunition to the reserve pool for Speed Reload",
+          "SetSpread": {
+            "list-name": "Set bullets per shot",
+            "display-text": "{my}: Set bullets per shot to {0} with a spread of {1} degrees",
+            "description": "Set how many bullets a shot fires and how wide they spread. On fired triggers for each bullet.",
             "params": {
-              "amount": {
-                "name": "Amount",
-                "desc": "Amount to add"
+              "bullets": {
+                "name": "Bullets",
+                "desc": "How many bullets a shot fires."
+              },
+              "spread": {
+                "name": "Spread",
+                "desc": "How wide the shot is, in degrees. Use the SpreadAngle expression in On fired."
               }
             }
           },
           "CancelReload": {
             "list-name": "Cancel reload",
             "display-text": "{my}: Cancel reload",
-            "description": "Cancel the current reload",
+            "description": "Stop reloading. Bullets that are already loaded stay in the weapon.",
             "params": {}
           },
           "InstantReload": {
-            "list-name": "Instant reload",
-            "display-text": "{my}: Instant reload",
-            "description": "Instantly reload the weapon to max ammo",
+            "list-name": "Reload instantly",
+            "display-text": "{my}: Reload instantly",
+            "description": "Fill the weapon right away, without the reload time.",
             "params": {}
           },
-          "PartialReload": {
-            "list-name": "Reload bullets",
-            "display-text": "{my}: Reload {0} bullet(s)",
-            "description": "Instantly reload a number of bullets (for Per-Bullet reload type)",
-            "params": {
-              "count": {
-                "name": "Count",
-                "desc": "Number of bullets to reload"
-              }
-            }
-          },
           "Reload": {
-            "list-name": "Start reload",
-            "display-text": "{my}: Start reload",
-            "description": "Start reloading the weapon",
+            "list-name": "Reload",
+            "display-text": "{my}: Reload",
+            "description": "Start reloading, unless the weapon is full or already reloading. An Overheat weapon cools down.",
             "params": {}
           },
           "SetAutoReload": {
             "list-name": "Set auto reload",
             "display-text": "{my}: Set auto reload to {0}",
-            "description": "Enable or disable auto reload when empty",
+            "description": "Set whether the weapon reloads by itself when it is fired while empty.",
             "params": {
               "enabled": {
-                "name": "Enabled",
-                "desc": "Whether auto reload is enabled",
+                "name": "Auto reload",
+                "desc": "Whether the weapon reloads by itself when empty.",
                 "items": {
                   "enabled": "Enabled",
                   "disabled": "Disabled"
@@ -214,48 +312,80 @@
           "SetReloadTime": {
             "list-name": "Set reload time",
             "display-text": "{my}: Set reload time to {0} seconds",
-            "description": "Set the reload duration in seconds",
+            "description": "Set how long a reload takes, in seconds. For Passive it is the time for each bullet, for Overheat the time to cool down.",
             "params": {
               "time": {
-                "name": "Reload Time",
-                "desc": "Reload time in seconds"
+                "name": "Seconds",
+                "desc": "How long a reload takes, in seconds."
               }
             }
           },
           "SetReloadType": {
             "list-name": "Set reload type",
             "display-text": "{my}: Set reload type to {0}",
-            "description": "Set how the weapon reloads. Magazine: Manual reload restores max ammo. Per-Bullet: Manual reload adds bullets sequentially. Speed Reload: Manual reload discards remaining ammo and draws from reserves. Passive Reload: Automatic regeneration.",
+            "description": "Set how the weapon gets its ammo back.",
             "params": {
               "reloadType": {
-                "name": "Reload Type",
-                "desc": "The reload type",
+                "name": "Reload type",
+                "desc": "The new reload type.",
                 "items": {
-                  "magazine": "Magazine Reload",
-                  "per_bullet": "Per-Bullet Reload",
-                  "speed_reload": "Speed Reload",
-                  "passive_reload": "Passive Reload"
+                  "magazine": "Magazine",
+                  "per_bullet": "Per bullet",
+                  "speed_reload": "Speed reload (uses reserve ammo)",
+                  "passive_reload": "Passive (refills over time)",
+                  "overheat": "Overheat (heat instead of ammo)"
                 }
-              }
-            }
-          },
-          "SetReserveAmmo": {
-            "list-name": "Set reserve ammo",
-            "display-text": "{my}: Set reserve ammo to {0}",
-            "description": "Set the reserve ammunition count for Speed Reload (-1 = infinite)",
-            "params": {
-              "amount": {
-                "name": "Amount",
-                "desc": "Reserve ammo amount (-1 for infinite)"
               }
             }
           }
         },
         "conditions": {
+          "CompareAmmo": {
+            "list-name": "Compare ammo",
+            "display-text": "{my} {0} {1} {2}",
+            "description": "Compare the ammo in the weapon, the most it can hold, or the spare ammo. Infinite ammo counts as more than any number.",
+            "params": {
+              "which": {
+                "name": "Ammo",
+                "desc": "Which ammo to compare.",
+                "items": {
+                  "current": "Current ammo",
+                  "max": "Max ammo",
+                  "reserve": "Reserve ammo"
+                }
+              },
+              "comparison": {
+                "name": "Comparison",
+                "desc": "How to compare."
+              },
+              "value": {
+                "name": "Value",
+                "desc": "The number to compare to."
+              }
+            }
+          },
+          "IsFull": {
+            "list-name": "Is ammo full",
+            "display-text": "{my} Is ammo full",
+            "description": "True when the weapon has all the ammo it can hold.",
+            "params": {}
+          },
+          "OnAddAmmo": {
+            "list-name": "On ammo added",
+            "display-text": "{my} On ammo added",
+            "description": "Triggered when 'Add ammo' puts ammo in the weapon.",
+            "params": {}
+          },
+          "OnEmpty": {
+            "list-name": "On out of ammo",
+            "display-text": "{my} On out of ammo",
+            "description": "Triggered when 'Fire' is used but the weapon is empty. Good for a dry click sound.",
+            "params": {}
+          },
           "CompareCurrentAmmo": {
             "list-name": "Compare current ammo",
-            "display-text": "{my}: Current ammo {0} {1}",
-            "description": "Compare the current ammo count",
+            "display-text": "{my} Current ammo {0} {1}",
+            "description": "Deprecated. Use 'Compare ammo' and choose Current ammo.",
             "params": {
               "comparison": {
                 "name": "Comparison",
@@ -269,218 +399,218 @@
           },
           "HasAmmo": {
             "list-name": "Has ammo",
-            "display-text": "{my}: Has ammo",
-            "description": "True if the weapon has at least 1 ammo",
+            "display-text": "{my} Has ammo",
+            "description": "Deprecated. Use 'Compare ammo' and check that Current ammo is greater than 0.",
             "params": {}
           },
-          "IsFull": {
-            "list-name": "Is ammo full",
-            "display-text": "{my}: Ammo is full",
-            "description": "True if current ammo equals max ammo",
-            "params": {}
-          },
-          "OnAddAmmo": {
-            "list-name": "On add ammo",
-            "display-text": "{my}: On add ammo",
-            "description": "Triggered when ammo is added to the weapon",
-            "params": {}
-          },
-          "OnEmpty": {
-            "list-name": "On empty",
-            "display-text": "{my}: On empty",
-            "description": "Triggered when trying to fire with no ammo",
+          "OnPartialReloadStart": {
+            "list-name": "On partial reload start",
+            "display-text": "{my} On partial reload start",
+            "description": "Deprecated. Use 'On bullet loaded', which triggers at the same moment.",
             "params": {}
           },
           "CanFire": {
             "list-name": "Can fire",
-            "display-text": "{my}: Can fire",
-            "description": "True if the weapon can fire (has ammo, not reloading, cooldown elapsed)",
+            "display-text": "{my} Can fire",
+            "description": "True when the weapon is ready: it has ammo, is not reloading and the fire rate time has passed.",
             "params": {}
           },
           "CompareFireMode": {
-            "list-name": "Compare fire mode",
-            "display-text": "{my}: Fire mode is {0}",
-            "description": "Check if the weapon is in a specific fire mode",
+            "list-name": "Is fire mode",
+            "display-text": "{my} Fire mode is {0}",
+            "description": "True while the weapon uses the chosen fire mode.",
             "params": {
               "mode": {
-                "name": "Fire Mode",
-                "desc": "The fire mode to compare",
+                "name": "Fire mode",
+                "desc": "The fire mode to check for.",
                 "items": {
-                  "single": "Single Shot",
+                  "single": "Single shot",
                   "automatic": "Automatic",
-                  "burst": "Burst Fire"
+                  "burst": "Burst",
+                  "charge": "Charge",
+                  "spin_up": "Spin-up"
                 }
               }
             }
           },
           "OnFire": {
-            "list-name": "On fire",
-            "display-text": "{my}: On fire",
-            "description": "Triggered when the weapon fires a shot",
+            "list-name": "On fired",
+            "display-text": "{my} On fired",
+            "description": "Triggered for every bullet, including each shot of a burst and each bullet of a shotgun. Create your bullet here.",
             "params": {}
           },
           "CompareReloadType": {
-            "list-name": "Compare reload type",
-            "display-text": "{my}: Reload type is {0}",
-            "description": "Compare the current reload type",
+            "list-name": "Is reload type",
+            "display-text": "{my} Reload type is {0}",
+            "description": "True while the weapon uses the chosen reload type.",
             "params": {
               "reloadType": {
-                "name": "Reload Type",
-                "desc": "The reload type to compare",
+                "name": "Reload type",
+                "desc": "The reload type to check for.",
                 "items": {
-                  "magazine": "Magazine Reload",
-                  "per_bullet": "Per-Bullet Reload",
-                  "speed_reload": "Speed Reload",
-                  "passive_reload": "Passive Reload"
+                  "magazine": "Magazine",
+                  "per_bullet": "Per bullet",
+                  "speed_reload": "Speed reload (uses reserve ammo)",
+                  "passive_reload": "Passive (refills over time)",
+                  "overheat": "Overheat (heat instead of ammo)"
                 }
               }
             }
           },
           "IsReloading": {
             "list-name": "Is reloading",
-            "display-text": "{my}: Is reloading",
-            "description": "True if the weapon is currently reloading",
+            "display-text": "{my} Is reloading",
+            "description": "True while the weapon is reloading, or is too hot to fire. Passive does not count, because it can still fire.",
             "params": {}
           },
           "OnPartialReload": {
-            "list-name": "On partial reload",
-            "display-text": "{my}: On partial reload",
-            "description": "Triggered when one bullet is loaded (Per-Bullet and Passive Reload types)",
-            "params": {}
-          },
-          "OnPartialReloadStart": {
-            "list-name": "On partial reload start",
-            "display-text": "{my}: On partial reload start",
-            "description": "Triggered when per-bullet reload begins loading a bullet",
+            "list-name": "On bullet loaded",
+            "display-text": "{my} On bullet loaded",
+            "description": "Triggered for each bullet that Per bullet or Passive reload puts in the weapon.",
             "params": {}
           },
           "OnReloadComplete": {
-            "list-name": "On reload complete",
-            "display-text": "{my}: On reload complete",
-            "description": "Triggered when reload finishes",
+            "list-name": "On reload finished",
+            "display-text": "{my} On reload finished",
+            "description": "Triggered when a reload is done, or when an Overheat weapon has cooled down.",
             "params": {}
           },
           "OnReloadStart": {
-            "list-name": "On reload start",
-            "display-text": "{my}: On reload start",
-            "description": "Triggered when reload begins (Manual reload types and Passive Reload)",
+            "list-name": "On reload started",
+            "display-text": "{my} On reload started",
+            "description": "Triggered when a reload starts, when Passive starts refilling, or when Overheat gets too hot.",
             "params": {}
           }
         },
         "expressions": {
           "AmmoPercent": {
             "translated-name": "AmmoPercent",
-            "description": "Get ammo as a percentage (0-1)",
+            "description": "How full the weapon is, from 0 (empty) to 1 (full). Multiply it by a bar's full width.",
             "params": {}
           },
           "CurrentAmmo": {
             "translated-name": "CurrentAmmo",
-            "description": "Get the current ammunition count",
+            "description": "The ammo in the weapon.",
             "params": {}
           },
           "MaxAmmo": {
             "translated-name": "MaxAmmo",
-            "description": "Get the maximum ammunition capacity",
+            "description": "The most ammo the weapon can hold. -1 means infinite.",
             "params": {}
           },
           "AutomaticFireModeID": {
             "translated-name": "AutomaticFireModeID",
-            "description": "Returns the ID for Automatic fire mode (1)",
-            "params": {}
-          },
-          "BurstCount": {
-            "translated-name": "BurstCount",
-            "description": "Get the number of shots in burst fire mode",
+            "description": "Deprecated. Use the FireMode expression or the 'Is fire mode' condition.",
             "params": {}
           },
           "BurstFireModeID": {
             "translated-name": "BurstFireModeID",
-            "description": "Returns the ID for Burst Fire mode (2)",
-            "params": {}
-          },
-          "FireCooldown": {
-            "translated-name": "FireCooldown",
-            "description": "Get the current fire cooldown remaining (in seconds)",
-            "params": {}
-          },
-          "FireCooldownProgress": {
-            "translated-name": "FireCooldownProgress",
-            "description": "Get fire cooldown progress as a percentage (0-1, where 100 means ready to fire)",
-            "params": {}
-          },
-          "FireMode": {
-            "translated-name": "FireMode",
-            "description": "Get the current fire mode (\"single\", \"automatic\", or \"burst\")",
+            "description": "Deprecated. Use the FireMode expression or the 'Is fire mode' condition.",
             "params": {}
           },
           "FireModeID": {
             "translated-name": "FireModeID",
-            "description": "Get the current fire mode as a number (0=single, 1=automatic, 2=burst)",
-            "params": {}
-          },
-          "FireRate": {
-            "translated-name": "FireRate",
-            "description": "Get the fire rate (time between shots in seconds)",
-            "params": {}
-          },
-          "SingleFireModeID": {
-            "translated-name": "SingleFireModeID",
-            "description": "Returns the ID for Single Shot fire mode (0)",
+            "description": "Deprecated. Use the FireMode expression or the 'Is fire mode' condition.",
             "params": {}
           },
           "PerBulletReloadTime": {
             "translated-name": "PerBulletReloadTime",
-            "description": "Get the reload time per bullet based on reload type. For Per-Bullet reload: ReloadTime / MaxAmmo. For Passive reload: ReloadTime (seconds per bullet). Otherwise: full ReloadTime",
+            "description": "Deprecated. Use ReloadTime. For Per bullet, divide it by MaxAmmo.",
             "params": {}
           },
           "Reloading": {
             "translated-name": "Reloading",
-            "description": "Returns 1 if reloading, 0 if not",
-            "params": {}
-          },
-          "ReloadProgress": {
-            "translated-name": "ReloadProgress",
-            "description": "Get reload progress as percentage (0-1, where 1 means reload complete)",
-            "params": {}
-          },
-          "ReloadTime": {
-            "translated-name": "ReloadTime",
-            "description": "Get the reload duration in seconds",
-            "params": {}
-          },
-          "ReloadType": {
-            "translated-name": "ReloadType",
-            "description": "Get the current reload type (magazine, per_bullet, speed_reload, or passive_reload)",
+            "description": "Deprecated. Use the 'Is reloading' condition, or ReloadProgress.",
             "params": {}
           },
           "ReloadTypeID": {
             "translated-name": "ReloadTypeID",
-            "description": "Get the current reload type as a number (0=magazine, 1=per_bullet, 2=speed_reload, 3=passive_reload)",
+            "description": "Deprecated. Use the ReloadType expression or the 'Is reload type' condition.",
             "params": {}
           },
           "ReloadTypeIDMagazine": {
             "translated-name": "ReloadTypeIDMagazine",
-            "description": "Returns the ID for Magazine reload type (0)",
+            "description": "Deprecated. Use the ReloadType expression or the 'Is reload type' condition.",
             "params": {}
           },
           "ReloadTypeIDPassive": {
             "translated-name": "ReloadTypeIDPassive",
-            "description": "Returns the ID for Passive Reload type (3)",
+            "description": "Deprecated. Use the ReloadType expression or the 'Is reload type' condition.",
             "params": {}
           },
           "ReloadTypeIDPerBullet": {
             "translated-name": "ReloadTypeIDPerBullet",
-            "description": "Returns the ID for Per-Bullet reload type (1)",
+            "description": "Deprecated. Use the ReloadType expression or the 'Is reload type' condition.",
             "params": {}
           },
           "ReloadTypeIDSpeed": {
             "translated-name": "ReloadTypeIDSpeed",
-            "description": "Returns the ID for Speed Reload type (2)",
+            "description": "Deprecated. Use the ReloadType expression or the 'Is reload type' condition.",
+            "params": {}
+          },
+          "SingleFireModeID": {
+            "translated-name": "SingleFireModeID",
+            "description": "Deprecated. Use the FireMode expression or the 'Is fire mode' condition.",
+            "params": {}
+          },
+          "BurstCount": {
+            "translated-name": "BurstCount",
+            "description": "The number of shots in a burst.",
+            "params": {}
+          },
+          "ChargeProgress": {
+            "translated-name": "ChargeProgress",
+            "description": "How far Charge or Spin-up is, from 0 to 1. Use it in On fired to make a charged shot stronger.",
+            "params": {}
+          },
+          "FireCooldown": {
+            "translated-name": "FireCooldown",
+            "description": "Seconds left until the weapon can fire again.",
+            "params": {}
+          },
+          "FireCooldownProgress": {
+            "translated-name": "FireCooldownProgress",
+            "description": "How ready the next shot is, from 0 (just fired) to 1 (ready).",
+            "params": {}
+          },
+          "FireMode": {
+            "translated-name": "FireMode",
+            "description": "The fire mode: \"single\", \"automatic\", \"burst\", \"charge\" or \"spin_up\".",
+            "params": {}
+          },
+          "FireRate": {
+            "translated-name": "FireRate",
+            "description": "The time between shots, in seconds.",
+            "params": {}
+          },
+          "SpreadAngle": {
+            "translated-name": "SpreadAngle",
+            "description": "In On fired: add this to the angle of the bullet. It is different for each bullet of the shot.",
+            "params": {}
+          },
+          "Heat": {
+            "translated-name": "Heat",
+            "description": "How hot an Overheat weapon is, from 0 (cold) to 1 (too hot). 0 for the other reload types.",
+            "params": {}
+          },
+          "ReloadProgress": {
+            "translated-name": "ReloadProgress",
+            "description": "How far the reload is, from 0 to 1. It is 0 while not reloading. Multiply it by a bar's full width.",
+            "params": {}
+          },
+          "ReloadTime": {
+            "translated-name": "ReloadTime",
+            "description": "How long a reload takes, in seconds.",
+            "params": {}
+          },
+          "ReloadType": {
+            "translated-name": "ReloadType",
+            "description": "The reload type: \"magazine\", \"per_bullet\", \"speed_reload\", \"passive_reload\" or \"overheat\".",
             "params": {}
           },
           "ReserveAmmo": {
             "translated-name": "ReserveAmmo",
-            "description": "Get the current reserve ammo count (-1 = infinite reserves)",
+            "description": "The spare ammo that Speed reload uses. -1 means infinite.",
             "params": {}
           }
         }

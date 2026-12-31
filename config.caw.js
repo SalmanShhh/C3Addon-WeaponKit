@@ -14,7 +14,7 @@ export const minConstructVersion = undefined;
 export const author = "SalmanShh";
 export const website = "https://www.construct.net";
 export const documentation = "https://www.construct.net";
-export const description = "Build shooter mechanics in minutes, not hours. Handles firing modes (single/auto/burst), four reload types (magazine/per-bullet/speed/passive), ammo pools, and fire rate cooldowns. Comprehensive triggers and expressions let you create everything from pistols to miniguns without event spaghetti.";
+export const description = "Add ammo, fire rate, fire modes and reloading to any weapon. Use Fire, then create your bullet in On fired. Has single shot, automatic, burst, charge and spin-up fire, shotgun spread, and five reload types: magazine, per bullet, speed reload, passive and overheat.";
 export const category = ADDON_CATEGORY.OTHER;
 
 export const hasDomside = false;
@@ -38,7 +38,12 @@ export const files = {
 };
 
 // categories that are not filled will use the folder name
-export const aceCategories = {};
+export const aceCategories = {
+  Firing: "Firing",
+  Ammo: "Ammo",
+  Reload: "Reload",
+  Deprecated: "Deprecated",
+};
 
 export const info = {
   // icon: "icon.svg",
@@ -88,8 +93,8 @@ export const properties = [
       initialValue: 30,
       minValue: -1,
     },
-    name: "Max Ammo",
-    desc: "Maximum ammunition capacity (set to -1 for infinite ammo)",
+    name: "Max ammo",
+    desc: "The most ammo the weapon can hold. Use -1 for infinite ammo.",
   },
   {
     type: PROPERTY_TYPE.INTEGER,
@@ -98,8 +103,8 @@ export const properties = [
       initialValue: 30,
       minValue: 0,
     },
-    name: "Starting Ammo",
-    desc: "Ammunition when the weapon is created",
+    name: "Starting ammo",
+    desc: "The ammo in the weapon when it is created. Usually the same as Max ammo.",
   },
   // Fire Settings
   // property [2]: fire rate, [3]: fire mode, [4]: burst count, [5]: burst delay
@@ -110,8 +115,8 @@ export const properties = [
       initialValue: 0.1,
       minValue: 0.01,
     },
-    name: "Fire Rate",
-    desc: "Time between shots in seconds",
+    name: "Fire rate",
+    desc: "The time between shots, in seconds. Lower is faster.",
   },
   {
     type: PROPERTY_TYPE.COMBO,
@@ -119,13 +124,15 @@ export const properties = [
     options: {
       initialValue: "single",
       items: [
-        { single: "Single Shot" },
+        { single: "Single shot" },
         { automatic: "Automatic" },
-        { burst: "Burst Fire" },
+        { burst: "Burst" },
+        { charge: "Charge" },
+        { spin_up: "Spin-up" },
       ],
     },
-    name: "Fire Mode",
-    desc: "Single Shot: Fires one bullet per Fire action call (semi-automatic, pistol/rifle). Automatic: Fires continuously each fire rate interval per Fire action (machine gun, SMG). Burst Fire: Fires multiple shots in quick succession per Fire action (burst rifles, consumes 1 ammo per burst).",
+    name: "Fire mode",
+    desc: "Single shot: use Fire in 'On clicked', for one shot per click. Automatic: use Fire in 'button is down', to keep firing while it is held. Burst: each Fire shoots several times, and the whole burst uses 1 ammo. Charge and Spin-up: use Fire in 'button is down'. Charge fires when the button is released, Spin-up fires faster and faster.",
   },
   {
     type: PROPERTY_TYPE.INTEGER,
@@ -134,8 +141,8 @@ export const properties = [
       initialValue: 3,
       minValue: 2,
     },
-    name: "Burst Count",
-    desc: "Number of shots in burst fire mode",
+    name: "Burst count",
+    desc: "How many shots a burst fires. Only used by the Burst fire mode.",
   },
   {
     type: PROPERTY_TYPE.FLOAT,
@@ -144,8 +151,8 @@ export const properties = [
       initialValue: 0.05,
       minValue: 0.01,
     },
-    name: "Burst Delay",
-    desc: "Time between shots in a burst (seconds)",
+    name: "Burst delay",
+    desc: "The time between the shots of a burst, in seconds. Only used by the Burst fire mode.",
   },
   // Reload Settings
   // property [6]: reload time, [7]: auto reload, [8]: reload type, [9]: regen delay
@@ -156,8 +163,8 @@ export const properties = [
       initialValue: 2.0,
       minValue: 0,
     },
-    name: "Reload Time",
-    desc: "Time in seconds. Magazine/Speed: Full reload duration. Per-Bullet: Total time to reload all bullets (divided by max ammo per bullet). Passive: Seconds to regenerate one bullet.",
+    name: "Reload time",
+    desc: "How long a reload takes, in seconds. Per bullet: the time to fill an empty weapon. Passive: the time to refill each bullet. Overheat: the time to cool down completely.",
   },
   {
     type: PROPERTY_TYPE.COMBO,
@@ -165,14 +172,15 @@ export const properties = [
     options: {
       initialValue: "magazine",
       items: [
-        { magazine: "Magazine Reload" },
-        { per_bullet: "Per-Bullet Reload" },
-        { speed_reload: "Speed Reload" },
-        { passive_reload: "Passive Reload" },
+        { magazine: "Magazine" },
+        { per_bullet: "Per bullet" },
+        { speed_reload: "Speed reload (uses reserve ammo)" },
+        { passive_reload: "Passive (refills over time)" },
+        { overheat: "Overheat (heat instead of ammo)" },
       ],
     },
-    name: "Reload Type",
-    desc: "How the weapon reloads. Magazine: Manual reload, restores max ammo after reload time. Per-Bullet: Manual reload, adds bullets one-by-one (total reload time ÷ max ammo per bullet). Speed Reload: Manual reload, discards remaining ammo and consumes from reserve pool. Passive Reload: Automatic regeneration (reload time = seconds per bullet).",
+    name: "Reload type",
+    desc: "Magazine: fill the weapon at the end of the reload. Per bullet: load bullets one at a time. Speed reload: throw away the ammo that is left and take a full load from Reserve ammo. Passive: ammo comes back by itself. Overheat: Max ammo is the number of shots until it is too hot, and it cools down while it is not firing.",
   },
   {
     type: PROPERTY_TYPE.CHECK,
@@ -180,7 +188,50 @@ export const properties = [
     options: {
       initialValue: true,
     },
-    name: "Auto Reload",
-    desc: "Automatically reload when empty and firing",
+    name: "Auto reload",
+    desc: "Reload by itself when Fire is used while the weapon is empty.",
+  },
+  // property [9]: reserve ammo (new in 1.3, so older projects get -1 = infinite, as before)
+  {
+    type: PROPERTY_TYPE.INTEGER,
+    id: "reserve_ammo",
+    options: {
+      initialValue: -1,
+      minValue: -1,
+    },
+    name: "Reserve ammo",
+    desc: "The spare ammo at the start. Only used by Speed reload. Use -1 for infinite.",
+  },
+  // property [10]: charge time, [11]: bullets per shot, [12]: spread
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "charge_time",
+    options: {
+      initialValue: 1,
+      minValue: 0,
+    },
+    name: "Charge time",
+    desc: "Charge: the time to a full charge, in seconds. Spin-up: the time to reach full speed. Only used by these fire modes.",
+  },
+  {
+    type: PROPERTY_TYPE.INTEGER,
+    id: "bullets_per_shot",
+    options: {
+      initialValue: 1,
+      minValue: 1,
+    },
+    name: "Bullets per shot",
+    desc: "How many times On fired triggers for each shot. Use more than 1 for a shotgun. The shot still uses 1 ammo.",
+  },
+  {
+    type: PROPERTY_TYPE.FLOAT,
+    id: "spread",
+    options: {
+      initialValue: 0,
+      minValue: 0,
+      maxValue: 360,
+    },
+    name: "Spread",
+    desc: "How wide the shot is, in degrees. Add the SpreadAngle expression to the angle of the bullet in On fired. With 1 bullet per shot, the angle is random.",
   },
 ];

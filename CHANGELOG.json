@@ -18,5 +18,10 @@
     "added": "Introduces 'Speed Reload' and 'Passive Reload' types to weapon reload logic, including reserve ammo management for speed reload and automatic ammo regeneration for passive reload. Updates configuration, actions, expressions, and localization to support new reload types and reserve ammo",
     "changed": "refines reload time calculations for per-bullet and passive reloads.",
     "fixed": "+ fixed compare reload type and Fire Mode fixed\n+ On Reload Start triggers for Passive Reload\n+ Set isInvertible to true for fire mode and reload type conditions in aces.js, allowing these conditions to be negated. Also, trigger OnEmpty and auto-reload when attempting to fire with no ammo in instance.js."
+  },
+  "1.3.0.0": {
+    "added": "- Fire modes: Charge (hold to charge, fires when released) and Spin-up (fires faster and faster)\n- Reload type: Overheat (heat instead of ammo)\n- Bullets per shot and Spread, for shotguns and random spread\n- Reserve ammo property, so Speed reload needs no events to set up\n- Expressions: ChargeProgress, SpreadAngle and Heat\n- Example project with 12 layouts",
+    "changed": "- Existing projects keep working. Replaced actions, conditions and expressions are only hidden from the lists\n- Set ammo, Add ammo and Compare ammo replace 9 older actions and conditions\n- Clearer names and descriptions, such as On fired and On reload finished\n- New guide with 28 worked game use cases, scripting and save/load",
+    "fixed": "- Set auto reload: Enabled turned auto reload off\n- Compare current ammo caused an error and was never true\n- Starting ammo 0 and Reload time 0 were ignored\n- ReloadProgress started almost full for Per bullet\n- Ammo added during a Per bullet reload could go above Max ammo"
   }
 }
